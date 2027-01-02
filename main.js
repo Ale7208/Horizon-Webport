@@ -86,6 +86,39 @@ async function download(url, label) {
     return counted;
 }
 
+
+// Loads the WebAssembly module, joining GitHub-safe chunks when the original
+// file was split. Chunk sizes and SHA-256 hashes come from the upload manifest.
+async function loadWasm(url) {
+    const manifestResponse = await fetch("horizon-chunks.json", { cache: "no-store" });
+    if (!manifestResponse.ok) throw new Error(`Could not load horizon-chunks.json: ${manifestResponse.status}`);
+    const manifest = await manifestResponse.json();
+    const entry = manifest.files?.find((file) => file.path === "pkg/horizon-client_bg.wasm");
+    if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length <= 1) return url;
+
+    const output = new Uint8Array(entry.size);
+    let offset = 0;
+    for (const [index, part] of entry.chunks.entries()) {
+        const response = await fetch(`${part.path}?v=${part.sha256}`);
+        if (!response.ok) throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.byteLength !== part.size) {
+            throw new Error(`WASM part ${index + 1} has an invalid size (${bytes.byteLength}, expected ${part.size})`);
+        }
+        const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+            .map((value) => value.toString(16).padStart(2, "0")).join("");
+        if (digest !== part.sha256) throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+        if (offset + bytes.length > output.length) throw new Error("WASM chunks exceed the original file size");
+        output.set(bytes, offset);
+        offset += bytes.length;
+    }
+    if (offset !== entry.size) throw new Error(`WASM is incomplete (${offset}, expected ${entry.size})`);
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", output))]
+        .map((value) => value.toString(16).padStart(2, "0")).join("");
+    if (digest !== entry.sha256) throw new Error("Reconstructed WASM failed SHA-256 verification");
+    return output;
+}
+
 // The player's files (options, saves) live under this folder of the
 // origin's private file system, laid out as in the virtual filesystem. Where
 // that is refused, in IndexedDB instead, one record per path.
@@ -271,10 +304,11 @@ async function served() {
     // A failure while the module loads leaves these unread: not unhandled.
     tar.catch(() => {});
     manifest.catch(() => {});
+    const wasm = loadWasm(files.wasm);
     const glue = await import(files.glue);
     globalThis.horizon = glue; // horizon.horizon_status() and the like, from the console
     // Runs the game's main, which only registers the game to start.
-    await glue.default({ module_or_path: files.wasm });
+    await glue.default({ module_or_path: await wasm });
     return { glue, tar: new Uint8Array(await tar), manifest: await manifest, base: "fs/res/" };
 }
 
@@ -359,7 +393,7 @@ async function unpacked() {
     return offline({
         glue,
         helper: await (await get("helper.js")).text(),
-        module: () => WebAssembly.compileStreaming(get("pkg/horizon-client_bg.wasm")),
+        module: async () => WebAssembly.compile(await loadWasm("pkg/horizon-client_bg.wasm")),
         boot: async () => new Response((await get("fs/boot.tar.gz")).body
             .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
     });
