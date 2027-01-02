@@ -10,10 +10,13 @@ const status = document.getElementById("status");
 const initialStatusMessage = status.textContent;
 const statusMessage = document.createElement("span");
 statusMessage.textContent = initialStatusMessage;
-const statusProgress = document.createElement("progress");
-statusProgress.className = "status-progress";
-statusProgress.max = 1;
-statusProgress.removeAttribute("value");
+const statusProgress = document.createElement("div");
+statusProgress.className = "status-progress is-indeterminate";
+statusProgress.setAttribute("role", "progressbar");
+statusProgress.setAttribute("aria-valuemin", "0");
+statusProgress.setAttribute("aria-valuemax", "100");
+const statusProgressFill = document.createElement("span");
+statusProgress.append(statusProgressFill);
 status.replaceChildren(statusMessage, statusProgress);
 
 let statusFailed = false;
@@ -21,8 +24,16 @@ function setStatus(message, progress = null, showProgress = true) {
     if (statusFailed && showProgress) return;
     if (!showProgress) statusFailed = true;
     statusMessage.textContent = message;
-    if (progress == null) statusProgress.removeAttribute("value");
-    else statusProgress.value = Math.max(0, Math.min(1, progress));
+    if (progress == null) {
+        statusProgress.classList.add("is-indeterminate");
+        statusProgress.removeAttribute("aria-valuenow");
+        statusProgressFill.style.width = "35%";
+    } else {
+        const percent = Math.max(0, Math.min(100, progress * 100));
+        statusProgress.classList.remove("is-indeterminate");
+        statusProgress.setAttribute("aria-valuenow", String(Math.round(percent)));
+        statusProgressFill.style.width = percent + "%";
+    }
     statusProgress.hidden = !showProgress || !message;
     status.hidden = !message;
 }
