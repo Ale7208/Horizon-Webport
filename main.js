@@ -462,7 +462,11 @@ async function offline(files) {
 
 // `offline`'s files from the server, to try it without packing: ?private
 async function unpacked() {
-    const get = (path) => fetch(asset(path), { cache: "no-store" });
+    const get = async (path) => {
+        const response = await fetch(asset(path), { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not download " + path + ": " + response.status);
+        return response;
+    };
     let glue = await (await get("pkg/horizon-client.js")).text();
     const snippetUrls = new Map();
     const imports = [...glue.matchAll(/(['"])\.\/snippets\/([^'"]+)\1/g)];
