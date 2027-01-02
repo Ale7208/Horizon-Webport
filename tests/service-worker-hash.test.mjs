@@ -192,3 +192,30 @@ test('the page WASM loader uses the standard SHA-256 round constants', () => {
     assert.match(mainSource, /1508970993,2453635748,2870763221/);
     assert.match(mainSource, /607225278,1426881987,1925078388/);
 });
+
+
+test('published build versions match the checked-in asset bytes', async () => {
+    const build = JSON.parse(await readFile(new URL('../build.json', import.meta.url), 'utf8'));
+    for (const path of ['pkg/horizon-client.js', 'worker.js', 'fs/manifest.txt']) {
+        const bytes = await readFile(new URL(`../${path}`, import.meta.url));
+        assert.equal(
+            digest(bytes).slice(0, 16),
+            build[path],
+            `${path} must use the SHA-256 prefix of the exact checked-in bytes`,
+        );
+    }
+});
+
+test('chunk manifest sizes and SHA-256 values match the changed shipped assets', async () => {
+    const manifest = JSON.parse(await readFile(new URL('../horizon-chunks.json', import.meta.url), 'utf8'));
+    for (const path of ['build.json', 'main.js', 'sw.js', 'pkg/horizon-client.js', 'worker.js', 'fs/manifest.txt']) {
+        const bytes = await readFile(new URL(`../${path}`, import.meta.url));
+        const entry = manifest.files.find((item) => item.path === path);
+        assert.ok(entry, `missing manifest entry for ${path}`);
+        assert.equal(entry.size, bytes.byteLength, `${path} size`);
+        assert.equal(entry.sha256, digest(bytes), `${path} SHA-256`);
+        assert.equal(entry.chunks.length, 1, `${path} should remain a single chunk`);
+        assert.equal(entry.chunks[0].size, bytes.byteLength, `${path} chunk size`);
+        assert.equal(entry.chunks[0].sha256, digest(bytes), `${path} chunk SHA-256`);
+    }
+});
