@@ -433,17 +433,22 @@ async function offline(files) {
     globalThis.horizonHelperScript = script(files.helper);
     status.textContent = "Loading the game…";
     const boot = files.boot().then((b) => new Uint8Array(b));
+    const manifest = files.manifest ? await files.manifest() : null;
     const glue = await import(script(files.glue));
     globalThis.horizon = glue;
     await glue.default({ module_or_path: await files.module() });
     const held = globalThis.horizonOffline ? unpack(await boot) : untar(await boot);
     // Made on the machine that prepared the resources, whose folder it names: never used here.
     held.delete("horizon-data.bin");
-    // A page that opened this one in its place may have files of its own to add, as `unpack` gives them.
+    // Add files that a page opening this one in its place supplied.
     for (const [path, file] of globalThis.horizonExtraFiles ?? []) held.set(path, file);
     globalThis.horizonExtraFiles = undefined;
     globalThis.horizonHeld = held;
-    return { glue, install: () => glue.horizon_install_held(ROOT) };
+    return { glue, install: () => {
+        const installed = glue.horizon_install_held(ROOT);
+        if (manifest) glue.horizon_install_manifest(ROOT, files.base ?? asset("fs/res/"), manifest);
+        return installed;
+    } };
 }
 
 // `offline`'s files from the server, to try it without packing: ?private
@@ -469,6 +474,8 @@ async function unpacked() {
         module: async () => loadWasm(asset("pkg/horizon-client_bg.wasm")),
         boot: async () => new Response((await get("fs/boot.tar.gz")).body
             .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+        manifest: async () => (await get("fs/manifest.txt")).text(),
+        base: asset("fs/res/"),
     });
 }
 
