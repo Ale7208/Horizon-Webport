@@ -148,49 +148,47 @@ async function loadWasm(url) {
     const wholeHash = new Sha256();
     const stream = new ReadableStream({
         async pull(controller) {
-            if (index >= entry.chunks.length) {
-                if (received !== entry.size) controller.error(new Error("Reconstructed WASM has an invalid size"));
-                else if (wholeHash.hex() !== entry.sha256.toLowerCase()) controller.error(new Error("Reconstructed WASM failed SHA-256 verification"));
-                else controller.close();
-                return;
-            }
-            const part = entry.chunks[index];
             try {
-                if (!reader) {
-                    const response = await fetch(`${asset(part.path)}?v=${part.sha256}`, { cache: globalThis.horizonPrivate ? "no-store" : "default" });
-                    if (!response.ok) {
-                        throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+                // Keep advancing across verified part boundaries in this same
+                // pull. Returning without enqueueing or closing can strand a
+                // pending consumer read and hang WebAssembly startup.
+                for (;;) {
+                    if (index >= entry.chunks.length) {
+                        if (received !== entry.size) throw new Error("Reconstructed WASM has an invalid size");
+                        if (wholeHash.hex() !== entry.sha256.toLowerCase()) {
+                            throw new Error("Reconstructed WASM failed SHA-256 verification");
+                        }
+                        controller.close();
+                        return;
                     }
-                    if (!response.body) throw new Error(`WASM part ${index + 1} has no response body`);
-                    reader = response.body.getReader();
-                    partHash = new Sha256();
-                    partReceived = 0;
-                }
-
-                // Hash and forward network-sized buffers instead of materializing
-                // an entire 50 MiB part before WebAssembly can consume it.
-                const { done, value } = await reader.read();
-                if (done) {
-                    if (partReceived !== part.size) {
-                        throw new Error(`WASM part ${index + 1} has an invalid size (${partReceived}, expected ${part.size})`);
+                    const part = entry.chunks[index];
+                    if (!reader) {
+                        const response = await fetch(`${asset(part.path)}?v=${part.sha256}`, { cache: globalThis.horizonPrivate ? "no-store" : "default" });
+                        if (!response.ok) throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+                        if (!response.body) throw new Error(`WASM part ${index + 1} has no response body`);
+                        reader = response.body.getReader();
+                        partHash = new Sha256();
+                        partReceived = 0;
                     }
-                    if (partHash.hex() !== part.sha256.toLowerCase()) {
-                        throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+                    // Forward and hash network-sized buffers without buffering
+                    // an entire 50 MiB part before WebAssembly can consume it.
+                    const { done, value } = await reader.read();
+                    if (done) {
+                        if (partReceived !== part.size) throw new Error(`WASM part ${index + 1} has an invalid size (${partReceived}, expected ${part.size})`);
+                        if (partHash.hex() !== part.sha256.toLowerCase()) throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+                        reader = null;
+                        partHash = null;
+                        index += 1;
+                        continue;
                     }
-                    reader = null;
-                    partHash = null;
-                    index += 1;
+                    partReceived += value.byteLength;
+                    received += value.byteLength;
+                    if (partReceived > part.size || received > entry.size) throw new Error(`WASM part ${index + 1} exceeds its declared size`);
+                    partHash.update(value);
+                    wholeHash.update(value);
+                    controller.enqueue(value);
                     return;
                 }
-
-                partReceived += value.byteLength;
-                received += value.byteLength;
-                if (partReceived > part.size || received > entry.size) {
-                    throw new Error(`WASM part ${index + 1} exceeds its declared size`);
-                }
-                partHash.update(value);
-                wholeHash.update(value);
-                controller.enqueue(value);
             } catch (error) {
                 await reader?.cancel(error).catch(() => {});
                 controller.error(error);
