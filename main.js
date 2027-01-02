@@ -88,106 +88,8 @@ async function download(url, label) {
 
 
 
-class Sha256 {
-    constructor() {
-        this.state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-            0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
-        this.buffer = new Uint8Array(64);
-        this.words = new Uint32Array(64);
-        this.bufferLength = 0;
-        this.bytes = 0;
-    }
-    update(data) {
-        this.bytes += data.length;
-        let at = 0;
-        if (this.bufferLength) {
-            const take = Math.min(64 - this.bufferLength, data.length);
-            this.buffer.set(data.subarray(0, take), this.bufferLength);
-            this.bufferLength += take;
-            at += take;
-            if (this.bufferLength === 64) {
-                this.compress(this.buffer);
-                this.bufferLength = 0;
-            }
-        }
-        while (at + 64 <= data.length) {
-            this.compress(data.subarray(at, at + 64));
-            at += 64;
-        }
-        if (at < data.length) {
-            this.buffer.set(data.subarray(at), 0);
-            this.bufferLength = data.length - at;
-        }
-        return this;
-    }
-    compress(block) {
-        const words = this.words;
-        for (let i = 0; i < 16; i++) {
-            const at = i * 4;
-            words[i] = ((block[at] << 24) | (block[at + 1] << 16) |
-                (block[at + 2] << 8) | block[at + 3]) >>> 0;
-        }
-        for (let i = 16; i < 64; i++) {
-            const x = words[i - 15], y = words[i - 2];
-            const s0 = Sha256.rotate(x, 7) ^ Sha256.rotate(x, 18) ^ (x >>> 3);
-            const s1 = Sha256.rotate(y, 17) ^ Sha256.rotate(y, 19) ^ (y >>> 10);
-            words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
-        }
-        let [a, b, c, d, e, f, g, h] = this.state;
-        for (let i = 0; i < 64; i++) {
-            const s1 = Sha256.rotate(e, 6) ^ Sha256.rotate(e, 11) ^ Sha256.rotate(e, 25);
-            const choose = (e & f) ^ (~e & g);
-            const t1 = (h + s1 + choose + Sha256.constants[i] + words[i]) >>> 0;
-            const s0 = Sha256.rotate(a, 2) ^ Sha256.rotate(a, 13) ^ Sha256.rotate(a, 22);
-            const majority = (a & b) ^ (a & c) ^ (b & c);
-            const t2 = (s0 + majority) >>> 0;
-            h = g; g = f; f = e; e = (d + t1) >>> 0;
-            d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-        }
-        this.state[0] = (this.state[0] + a) >>> 0;
-        this.state[1] = (this.state[1] + b) >>> 0;
-        this.state[2] = (this.state[2] + c) >>> 0;
-        this.state[3] = (this.state[3] + d) >>> 0;
-        this.state[4] = (this.state[4] + e) >>> 0;
-        this.state[5] = (this.state[5] + f) >>> 0;
-        this.state[6] = (this.state[6] + g) >>> 0;
-        this.state[7] = (this.state[7] + h) >>> 0;
-    }
-    static rotate(value, bits) {
-        return (value >>> bits) | (value << (32 - bits));
-    }
-    hex() {
-        const bitLength = this.bytes * 8;
-        this.buffer[this.bufferLength++] = 0x80;
-        if (this.bufferLength > 56) {
-            this.buffer.fill(0, this.bufferLength);
-            this.compress(this.buffer);
-            this.bufferLength = 0;
-        }
-        this.buffer.fill(0, this.bufferLength, 56);
-        const high = Math.floor(bitLength / 0x100000000), low = bitLength >>> 0;
-        this.buffer[56] = high >>> 24; this.buffer[57] = high >>> 16;
-        this.buffer[58] = high >>> 8; this.buffer[59] = high;
-        this.buffer[60] = low >>> 24; this.buffer[61] = low >>> 16;
-        this.buffer[62] = low >>> 8; this.buffer[63] = low;
-        this.compress(this.buffer);
-        return Array.from(this.state, (value) => value.toString(16).padStart(8, "0")).join("");
-    }
-}
-Sha256.constants = new Uint32Array([
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
-
-// Loads WebAssembly from the original file or reconstructs it from verified,
-// GitHub-safe chunks. Streaming SHA-256 keeps only the final WASM buffer plus
-// small network chunks in memory; no 50 MiB part buffer is created.
+// Loads WebAssembly directly when unsplit, or streams verified parts when
+// the upload was split to fit GitHub's per-file size limit.
 async function loadWasm(url) {
     let manifest = null;
     try {
@@ -200,30 +102,13 @@ async function loadWasm(url) {
     const entry = Array.isArray(manifest?.files)
         ? manifest.files.find((file) => file.path === "pkg/horizon-client_bg.wasm")
         : null;
-
-    const direct = async (metadata) => {
+    const direct = async () => {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`WASM download failed: ${response.status} ${response.statusText}`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (metadata) {
-            if (bytes.byteLength !== metadata.size) {
-                throw new Error(`WASM has an invalid size (${bytes.byteLength}, expected ${metadata.size})`);
-            }
-            if (new Sha256().update(bytes).hex() !== metadata.sha256) {
-                throw new Error("WASM failed SHA-256 verification");
-            }
-        }
-        return bytes;
+        return response;
     };
+    if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length <= 1) return direct();
 
-    if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length === 0) return direct(null);
-    if (entry.chunks.length === 1) {
-        if (!Number.isSafeInteger(entry.size) || entry.size <= 0 ||
-            !/^[a-f0-9]{64}$/i.test(entry.sha256 ?? "")) {
-            throw new Error("WASM manifest metadata is invalid");
-        }
-        return direct(entry);
-    }
     if (!Number.isSafeInteger(entry.size) || entry.size <= 0 ||
         !/^[a-f0-9]{64}$/i.test(entry.sha256 ?? "")) {
         throw new Error("WASM manifest metadata is invalid");
@@ -241,46 +126,41 @@ async function loadWasm(url) {
     }, 0);
     if (totalSize !== entry.size) throw new Error("WASM chunk sizes do not match the original file size");
 
-    const output = new Uint8Array(entry.size);
-    const wholeHash = new Sha256();
-    let offset = 0;
-    for (const [index, part] of entry.chunks.entries()) {
-        const response = await fetch(`${part.path}?v=${part.sha256}`);
-        if (!response.ok) throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
-        if (!response.body) throw new Error(`WASM part ${index + 1} has no readable response body`);
-        const reader = response.body.getReader();
-        const partHash = new Sha256();
-        let partSize = 0;
-        try {
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                if (offset + value.byteLength > output.byteLength ||
-                    partSize + value.byteLength > part.size) {
-                    throw new Error(`WASM part ${index + 1} exceeds its declared size`);
-                }
-                output.set(value, offset);
-                partHash.update(value);
-                wholeHash.update(value);
-                offset += value.byteLength;
-                partSize += value.byteLength;
+    let index = 0;
+    let received = 0;
+    const stream = new ReadableStream({
+        async pull(controller) {
+            if (index >= entry.chunks.length) {
+                if (received !== entry.size) controller.error(new Error("Reconstructed WASM has an invalid size"));
+                else controller.close();
+                return;
             }
-        } catch (error) {
-            await reader.cancel(error).catch(() => {});
-            throw error;
-        } finally {
-            reader.releaseLock();
-        }
-        if (partSize !== part.size) {
-            throw new Error(`WASM part ${index + 1} has an invalid size (${partSize}, expected ${part.size})`);
-        }
-        if (partHash.hex() !== part.sha256) {
-            throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
-        }
-    }
-    if (offset !== entry.size) throw new Error(`WASM is incomplete (${offset}, expected ${entry.size})`);
-    if (wholeHash.hex() !== entry.sha256) throw new Error("Reconstructed WASM failed SHA-256 verification");
-    return output;
+            const part = entry.chunks[index];
+            try {
+                const response = await fetch(`${part.path}?v=${part.sha256}`);
+                if (!response.ok) {
+                    throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+                }
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                if (bytes.byteLength !== part.size) {
+                    throw new Error(`WASM part ${index + 1} has an invalid size (${bytes.byteLength}, expected ${part.size})`);
+                }
+                const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+                    .map((value) => value.toString(16).padStart(2, "0")).join("");
+                if (digest !== part.sha256) {
+                    throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+                }
+                received += bytes.byteLength;
+                index += 1;
+                controller.enqueue(bytes);
+            } catch (error) {
+                controller.error(error);
+            }
+        },
+    });
+    // The glue consumes this as a streaming WebAssembly response. Only one
+    // verified part is buffered at a time instead of a second full-size WASM.
+    return new Response(stream, { headers: { "Content-Type": "application/wasm" } });
 }
 
 // The player's files (options, saves) live under this folder of the
