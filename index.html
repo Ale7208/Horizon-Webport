@@ -8,15 +8,31 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body > canvas { display: block; width: 100vw !important; height: 100vh !important; outline: none; }
   #status {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     color: #ddd; font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 16px;
     pointer-events: none; white-space: pre-line;
   }
-  #status:empty { display: none; }
+  #status[hidden] { display: none; }
+  #status .status-progress {
+    display: block; width: min(320px, 80vw); height: 6px; margin: 12px auto 0;
+    border: 0; border-radius: 999px; overflow: hidden; accent-color: #ddd;
+  }
+  #status .status-progress:indeterminate { appearance: none; background: #444; }
+  #status .status-progress:indeterminate::-webkit-progress-bar { background: #444; }
+  #status .status-progress:indeterminate::-webkit-progress-value {
+    background: #ddd; animation: status-progress 1.2s ease-in-out infinite alternate;
+  }
+  #status .status-progress:indeterminate::-moz-progress-bar {
+    background: #ddd; animation: status-progress 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes status-progress {
+    from { transform: translateX(-35%); }
+    to { transform: translateX(190%); }
+  }
 </style>
 </head>
 <body>
-<div id="status">Starting…</div>
+<div id="status"><span>Starting…</span><progress class="status-progress"></progress></div>
 <script type="module">
 // main.js by its content hash (build.json): a cache that kept an older one
 // would pair it with this build's game.
