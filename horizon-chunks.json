@@ -19,12 +19,12 @@
     {
       "path": "build.json",
       "size": 225,
-      "sha256": "7ccce2aebdcfc9ffc8bef637d3cbfc9f375315b66d2ad2585dff26255a824350",
+      "sha256": "2837fb9c109af999e2c2a3841334f4d4694d4fed4d59bee7761e5483df3f8ca5",
       "chunks": [
         {
           "path": "build.json",
           "size": 225,
-          "sha256": "7ccce2aebdcfc9ffc8bef637d3cbfc9f375315b66d2ad2585dff26255a824350"
+          "sha256": "2837fb9c109af999e2c2a3841334f4d4694d4fed4d59bee7761e5483df3f8ca5"
         }
       ]
     },
@@ -64602,25 +64602,25 @@
     },
     {
       "path": "index.html",
-      "size": 1063,
-      "sha256": "5cbbd934cdad0386e8e45c45176abcc2e81d807909e043a8daebfee79dd9ee1a",
+      "size": 1961,
+      "sha256": "18fcb45e12172ca195a90ffec3fb01c63cb116046bdcb0ba81f2fbd69d539389",
       "chunks": [
         {
           "path": "index.html",
-          "size": 1063,
-          "sha256": "5cbbd934cdad0386e8e45c45176abcc2e81d807909e043a8daebfee79dd9ee1a"
+          "size": 1961,
+          "sha256": "18fcb45e12172ca195a90ffec3fb01c63cb116046bdcb0ba81f2fbd69d539389"
         }
       ]
     },
     {
       "path": "main.js",
-      "size": 31523,
-      "sha256": "2a436789410fb3b34a34fe046a3036439d63031547976de5a94e692ee2a1ee1a",
+      "size": 32524,
+      "sha256": "1009178049d5876d03afe83d4ce251cdf27e58071f5ba84d752aa0a8dd9aa975",
       "chunks": [
         {
           "path": "main.js",
-          "size": 31523,
-          "sha256": "2a436789410fb3b34a34fe046a3036439d63031547976de5a94e692ee2a1ee1a"
+          "size": 32524,
+          "sha256": "1009178049d5876d03afe83d4ce251cdf27e58071f5ba84d752aa0a8dd9aa975"
         }
       ]
     },
@@ -64732,13 +64732,13 @@
     },
     {
       "path": "single-file.html",
-      "size": 1989,
-      "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef",
+      "size": 2779,
+      "sha256": "85d9f519f08bc97abf2f65cda5edcebb9fa2cafb9338e20c651d6a3da435dd02",
       "chunks": [
         {
           "path": "single-file.html",
-          "size": 1989,
-          "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef"
+          "size": 2779,
+          "sha256": "85d9f519f08bc97abf2f65cda5edcebb9fa2cafb9338e20c651d6a3da435dd02"
         }
       ]
     },

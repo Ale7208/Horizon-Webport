@@ -7,18 +7,37 @@ else await import("./audio.js"); // before the game's glue, which keeps the Audi
 
 const ROOT = ".local/horizon-client/26.4.1";
 const status = document.getElementById("status");
+const initialStatusMessage = status.textContent;
+const statusMessage = document.createElement("span");
+statusMessage.textContent = initialStatusMessage;
+const statusProgress = document.createElement("progress");
+statusProgress.className = "status-progress";
+statusProgress.max = 1;
+statusProgress.removeAttribute("value");
+status.replaceChildren(statusMessage, statusProgress);
+
+let statusFailed = false;
+function setStatus(message, progress = null, showProgress = true) {
+    if (statusFailed && showProgress) return;
+    if (!showProgress) statusFailed = true;
+    statusMessage.textContent = message;
+    if (progress == null) statusProgress.removeAttribute("value");
+    else statusProgress.value = Math.max(0, Math.min(1, progress));
+    statusProgress.hidden = !showProgress || !message;
+    status.hidden = !message;
+}
 const ASSET_BASE = globalThis.horizonAssetBase || new URL("./", import.meta.url).href;
 const asset = (path) => new URL(path, ASSET_BASE).href;
 
 // Whether this browser can draw the game; says why not on the page.
 async function webgpu() {
     if (!navigator.gpu) {
-        status.textContent = `Horizon needs WebGPU, which this browser doesn't offer.`;
+        setStatus(`Horizon needs WebGPU, which this browser doesn't offer.`, null, false);
         return false;
     }
     if (!(await navigator.gpu.requestAdapter().catch(() => null))) {
-        status.textContent = "Horizon needs WebGPU, and this browser offers it but found no GPU to use " +
-            `(it may be switched off, or the graphics driver not supported).`;
+        setStatus("Horizon needs WebGPU, and this browser offers it but found no GPU to use " +
+            `(it may be switched off, or the graphics driver not supported).`, null, false);
         return false;
     }
     return true;
@@ -74,19 +93,23 @@ async function versioned() {
         manifest: at("fs/manifest.txt") };
 }
 
+function countDownloadProgress(response, label) {
+    const total = Number(response.headers.get("Content-Length")) || 0;
+    let received = 0;
+    return response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+            received += chunk.byteLength;
+            setStatus(label, total ? received / total : null);
+            controller.enqueue(chunk);
+        },
+        flush() { setStatus("Loading the game…"); },
+    }));
+}
+
 async function download(url, label) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-    const total = Number(response.headers.get("Content-Length")) || 0;
-    let received = 0;
-    const counted = response.body.pipeThrough(new TransformStream({
-        transform(chunk, controller) {
-            received += chunk.length;
-            if (total) status.textContent = `${label} ${Math.round((received / total) * 100)}%`;
-            controller.enqueue(chunk);
-        },
-    }));
-    return counted;
+    return countDownloadProgress(response, label);
 }
 
 
@@ -377,7 +400,7 @@ async function served() {
     // cross-origin isolated page.
     if (!window.crossOriginIsolated) throw new Error("the page can't share memory with the game's threads");
     const files = await versioned();
-    status.textContent = "Loading the game…";
+    setStatus("Loading the game…");
     // The resources download and unpack while the module downloads and
     // compiles (a first visit waited for one, then the other).
     const tar = download(files.boot, "Downloading resources")
@@ -453,7 +476,7 @@ async function offline(files) {
     // Before the glue loads: its snippets ask.
     globalThis.horizonPrivate = true;
     const script = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
-    status.textContent = "Loading the game…";
+    setStatus("Loading the game…");
     const boot = files.boot().then((b) => new Uint8Array(b));
     const manifest = files.manifest ? await files.manifest() : null;
     const resourceBase = files.base ?? asset("fs/res/");
@@ -513,8 +536,11 @@ async function unpacked() {
         glue,
         helper: await (await get("helper.js")).text(),
         module: async () => loadWasm(asset("pkg/horizon-client_bg.wasm")),
-        boot: async () => new Response((await get("fs/boot.tar.gz")).body
-            .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+        boot: async () => {
+            const response = await get("fs/boot.tar.gz");
+            return new Response(countDownloadProgress(response, "Downloading resources")
+                .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        },
         manifest: async () => (await get("fs/manifest.txt")).text(),
         base: asset("fs/res/"),
     });
@@ -587,7 +613,7 @@ async function main() {
     const asked = new URLSearchParams(location.search).has("private") || globalThis.horizonForcePrivate === true;
     const { glue, install } = globalThis.horizonOffline ? await offline(globalThis.horizonOffline)
         : asked ? await unpacked() : await installServed();
-    status.textContent = "Installing resources…";
+    setStatus("Installing resources…");
     const t0 = performance.now();
     const installed = install();
     console.log(`Horizon: ${installed} files installed in ${Math.round(performance.now() - t0)} ms`);
@@ -605,10 +631,10 @@ async function main() {
         addEventListener("pagehide", () => saveChanges(glue, root));
     }
 
-    status.textContent = "Loading resources…";
+    setStatus("Loading resources…");
     // Let the status paint before the game blocks the page while it loads.
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    status.textContent = "";
+    setStatus("");
     // The game's command-line arguments, from the address: ?args=--world%20T
     const args = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
     const bench = new URLSearchParams(location.search).get("bench");
@@ -628,5 +654,5 @@ main().catch((e) => {
     const isolation = window.crossOriginIsolated || globalThis.horizonPrivate ? "" :
         "\n\nThe page isn't cross-origin isolated: its server must send " +
         "Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.";
-    status.textContent = `Horizon could not start:\n${e}${isolation}`;
+    setStatus(`Horizon could not start:\n${e}${isolation}`, null, false);
 });
