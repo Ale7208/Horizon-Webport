@@ -138,7 +138,11 @@ async function loadWasm(url) {
     const direct = async () => {
         const response = await fetch(url, { cache: globalThis.horizonPrivate ? "no-store" : "default" });
         if (!response.ok) throw new Error(`WASM download failed: ${response.status} ${response.statusText}`);
-        return response;
+        return new Response(countDownloadProgress(response, "Loading the game…"), {
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+        });
     };
     if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length <= 1) return direct();
 
@@ -207,6 +211,7 @@ async function loadWasm(url) {
                     partReceived += value.byteLength;
                     received += value.byteLength;
                     if (partReceived > part.size || received > entry.size) throw new Error(`WASM part ${index + 1} exceeds its declared size`);
+                    setStatus("Loading the game…", received / entry.size);
                     partHash.update(value);
                     wholeHash.update(value);
                     controller.enqueue(value);
