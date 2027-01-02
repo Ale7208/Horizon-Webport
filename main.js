@@ -453,15 +453,15 @@ async function unpacked() {
     const snippetUrls = new Map();
     const imports = [...glue.matchAll(/(['"])\.\/snippets\/([^'"]+)\1/g)];
     for (const [, quote, relative] of imports) {
-        const path = \`pkg/snippets/\${relative}\`;
+        const path = "pkg/snippets/" + relative;
         let moduleUrl = snippetUrls.get(path);
         if (!moduleUrl) {
             const response = await get(path);
-            if (!response.ok) throw new Error(\`Could not load game snippet \${path}: \${response.status}\`);
+            if (!response.ok) throw new Error("Could not load game snippet " + path + ": " + response.status);
             moduleUrl = URL.createObjectURL(new Blob([await response.text()], { type: "text/javascript" }));
             snippetUrls.set(path, moduleUrl);
         }
-        glue = glue.split(\`\${quote}./snippets/\${relative}\${quote}\`).join(\`\${quote}\${moduleUrl}\${quote}\`);
+        glue = glue.split(quote + "./snippets/" + relative + quote).join(quote + moduleUrl + quote);
     }
     return offline({
         glue,
