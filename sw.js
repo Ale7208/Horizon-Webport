@@ -105,35 +105,6 @@ async function hashed(event, url) {
     }
 }
 
-async function fresh
-    const cache = await caches.open(CACHE);
-    const expected = url.searchParams.get("v")?.toLowerCase() ?? "";
-    const check = async (response) => {
-        if (!/^[a-f0-9]{64}$/.test(expected) || !response.ok) return true;
-        const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer()))]
-            .map((value) => value.toString(16).padStart(2, "0")).join("");
-        return digest === expected;
-    };
-    const hit = await cache.match(event.request);
-    if (hit && await check(hit)) return hit;
-    if (hit) await cache.delete(event.request);
-    const response = await fetch(event.request);
-    if (response.ok && !(await check(response))) {
-        return new Response("Asset failed SHA-256 verification", { status: 502 });
-    }
-    if (response.ok) {
-        event.waitUntil((async () => {
-            await cache.put(event.request, response.clone());
-            // Other versions of this file are stale now.
-            for (const old of await cache.keys()) {
-                const at = new URL(old.url);
-                if (at.pathname === url.pathname && at.search !== url.search) await cache.delete(old);
-            }
-        })());
-    }
-    return response;
-}
-
 async function fresh(event) {
     const cache = await caches.open(CACHE);
     try {
