@@ -2,7 +2,7 @@
   "format": "horizon-file-chunks",
   "version": 1,
   "chunk_size_bytes": 52428800,
-  "source_file_count": 5394,
+  "source_file_count": 5396,
   "files": [
     {
       "path": "audio.js",
@@ -18,13 +18,25 @@
     },
     {
       "path": "build.json",
-      "size": 238,
-      "sha256": "0652ceec3dbfaaa79e31f6ea09675e4220d12abffcf95f864263a75e8d613356",
+      "size": 226,
+      "sha256": "ea171a3176e4c95e2d35cfb35c410b8fc9a89c15b370cc6214293f844f18debe",
       "chunks": [
         {
           "path": "build.json",
-          "size": 238,
-          "sha256": "0652ceec3dbfaaa79e31f6ea09675e4220d12abffcf95f864263a75e8d613356"
+          "size": 226,
+          "sha256": "ea171a3176e4c95e2d35cfb35c410b8fc9a89c15b370cc6214293f844f18debe"
+        }
+      ]
+    },
+    {
+      "path": "cloudflare/index.html",
+      "size": 1989,
+      "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a",
+      "chunks": [
+        {
+          "path": "cloudflare/index.html",
+          "size": 1989,
+          "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a"
         }
       ]
     },
@@ -64578,13 +64590,13 @@
     },
     {
       "path": "helper.js",
-      "size": 4651,
-      "sha256": "06b655e2d473057580857710bd245dd39dd3b77604ad6bbf965c98e5afa0f301",
+      "size": 4712,
+      "sha256": "9076c58d7c3271f73c49e78714dd345a373391e439d2fe79da65156abbbf8a0f",
       "chunks": [
         {
           "path": "helper.js",
-          "size": 4651,
-          "sha256": "06b655e2d473057580857710bd245dd39dd3b77604ad6bbf965c98e5afa0f301"
+          "size": 4712,
+          "sha256": "9076c58d7c3271f73c49e78714dd345a373391e439d2fe79da65156abbbf8a0f"
         }
       ]
     },
@@ -64602,13 +64614,13 @@
     },
     {
       "path": "main.js",
-      "size": 21746,
-      "sha256": "a3711c16bfe115cd8f96189b8f17d8d21a5379175d2ada7453f3a2855f981d03",
+      "size": 30338,
+      "sha256": "b75c8e6650d3342f83a1b6eeec174516c22eac533f4a7c0869ef00e9c7234dc5",
       "chunks": [
         {
           "path": "main.js",
-          "size": 21746,
-          "sha256": "a3711c16bfe115cd8f96189b8f17d8d21a5379175d2ada7453f3a2855f981d03"
+          "size": 30338,
+          "sha256": "b75c8e6650d3342f83a1b6eeec174516c22eac533f4a7c0869ef00e9c7234dc5"
         }
       ]
     },
@@ -64719,14 +64731,26 @@
       ]
     },
     {
+      "path": "single-file.html",
+      "size": 1989,
+      "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a",
+      "chunks": [
+        {
+          "path": "single-file.html",
+          "size": 1989,
+          "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a"
+        }
+      ]
+    },
+    {
       "path": "sw.js",
-      "size": 3324,
-      "sha256": "cb1b6631b7f3a2c4bf846a16ed5547c466b2482e731347aa64376ad82de1e52d",
+      "size": 3887,
+      "sha256": "d5f0bc9ad699ad57c4dab60a3f891d67d7cd2fc488ca9fb49fe56d2253e7c9d8",
       "chunks": [
         {
           "path": "sw.js",
-          "size": 3324,
-          "sha256": "cb1b6631b7f3a2c4bf846a16ed5547c466b2482e731347aa64376ad82de1e52d"
+          "size": 3887,
+          "sha256": "d5f0bc9ad699ad57c4dab60a3f891d67d7cd2fc488ca9fb49fe56d2253e7c9d8"
         }
       ]
     },
