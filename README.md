@@ -1,5 +1,7 @@
 # Horizon Webport
 
+<img width="1280" height="640" alt="horizon-banner" src="https://github.com/user-attachments/assets/8961078b-d09c-4614-8ded-314393140563" />
+
 > Play Horizon directly in your browser without installing a desktop client.
 
 ## Play Online
@@ -15,19 +17,6 @@ The first visit requires an Internet connection because the browser needs to dow
 Horizon Webport brings the Horizon client to modern web browsers. It uses WebAssembly and WebGPU to run the client in the browser, while browser storage keeps supported player data between visits.
 
 The project is designed to make Horizon accessible without a traditional desktop installation.
-
-## Features
-
-- **Browser-based gameplay:** Launch the client from a supported web browser.
-- **WebGPU rendering:** Uses your browser's available graphics adapter.
-- **Worlds:** Supports individual and shared worlds.
-- **Multiplayer:** Includes the client's multiplayer functionality.
-- **Audio:** Browser audio support with playback resumed after user interaction.
-- **Persistent saves:** Supported world and player files are saved in browser storage.
-- **Resource caching:** The hosted version uses a Service Worker to keep core game files for later visits.
-- **Loading feedback:** Displays download progress while files are being retrieved and an activity indicator during game initialization.
-
-Availability of individual features depends on the client, browser, and connection.
 
 ## Requirements
 
@@ -84,14 +73,6 @@ If the game behaves unexpectedly after an update:
 
 Clearing site data may also remove locally saved game data. Make sure you understand the consequences before doing so.
 
-## Build from Source
-
-This repository contains the web launcher and the prepared client files used by the webport. It is not a conventional source-only project that can be rebuilt with a single package-manager command.
-
-For local testing, serve the repository through a local web server rather than opening `index.html` directly. The client uses browser features that require a secure context and cross-origin isolation. A deployment must provide the appropriate cross-origin isolation headers, or use the included Service Worker setup where supported.
-
-When deploying, keep the launcher, JavaScript files, WebAssembly module, worker scripts, resource archives, manifests, and their metadata together. The version metadata and chunk manifest must match the files from the same build.
-
 ## Troubleshooting
 
 **The page says WebGPU is unavailable:** Use a browser and graphics adapter that support WebGPU, and make sure hardware acceleration is enabled.
@@ -118,11 +99,3 @@ When reporting a bug, include:
 - Whether you are using the hosted version or `single-file.html`.
 - The steps needed to reproduce the problem.
 - Any relevant error message or screenshot.
-
-## Credits
-
-- **Horizon:** The original project and client.
-- **Ale7208:** Webport integration, browser support work, fixes, and maintenance.
-- **Web technologies:** WebAssembly, WebGPU, JavaScript, and browser storage APIs.
-
-Horizon and any associated game assets remain the property of their respective owners. This is an independent, unofficial webport and is not affiliated with, endorsed by, or sponsored by Mojang or Microsoft.
