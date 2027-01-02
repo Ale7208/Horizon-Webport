@@ -17,16 +17,29 @@
 <body>
 <div id="status">Starting Horizon…</div>
 <script type="module">
-const REPOSITORY_ASSETS = "https://raw.githubusercontent.com/Ale7208/Horizon-Webport/0a760aa11d05ab904512a4b6eaf542fed705d3f8/";
+const REPOSITORY_ASSETS = "https://raw.githubusercontent.com/Ale7208/Horizon-Webport/2f710a4dcd9a710fc995b3e3f2929199664a6f75/";
 const status = document.getElementById("status");
+const readSource = async (path) => {
+  const response = await fetch(new URL(path, REPOSITORY_ASSETS), { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not download " + path + ": " + response.status);
+  return response.text();
+};
 
-// Only this HTML file is deployed. Assets are fetched from GitHub, and
-// private mode avoids requiring a same-origin service worker or COOP/COEP.
+// GitHub raw is used as a file host. Blob modules supply the JavaScript MIME
+// type required by browsers for ES module imports.
 globalThis.horizonAssetBase = REPOSITORY_ASSETS;
 globalThis.horizonForcePrivate = true;
 
 try {
-  await import(new URL("main.js?single-file=1", REPOSITORY_ASSETS).href);
+  const [audioSource, mainSource] = await Promise.all([
+    readSource("audio.js"),
+    readSource("main.js")
+  ]);
+  globalThis.horizonAudioModuleUrl = URL.createObjectURL(
+    new Blob([audioSource], { type: "text/javascript" })
+  );
+  const mainUrl = URL.createObjectURL(new Blob([mainSource], { type: "text/javascript" }));
+  await import(mainUrl);
 } catch (error) {
   console.error("Horizon single-file launcher failed:", error);
   status.textContent = "Horizon could not start:\n" + (error?.stack || error);
