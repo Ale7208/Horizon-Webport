@@ -64602,13 +64602,13 @@
     },
     {
       "path": "index.html",
-      "size": 1961,
-      "sha256": "18fcb45e12172ca195a90ffec3fb01c63cb116046bdcb0ba81f2fbd69d539389",
+      "size": 2014,
+      "sha256": "ea42205b2b29ec9b7eb10bb3f3658d4a46babff64d07296c27217ceb916b85be",
       "chunks": [
         {
           "path": "index.html",
-          "size": 1961,
-          "sha256": "18fcb45e12172ca195a90ffec3fb01c63cb116046bdcb0ba81f2fbd69d539389"
+          "size": 2014,
+          "sha256": "ea42205b2b29ec9b7eb10bb3f3658d4a46babff64d07296c27217ceb916b85be"
         }
       ]
     },
@@ -64732,13 +64732,13 @@
     },
     {
       "path": "single-file.html",
-      "size": 2779,
-      "sha256": "85d9f519f08bc97abf2f65cda5edcebb9fa2cafb9338e20c651d6a3da435dd02",
+      "size": 2837,
+      "sha256": "136484af2334770ae14e3996209533b1cc1c88b79d1c9d6f687980e10bd1a369",
       "chunks": [
         {
           "path": "single-file.html",
-          "size": 2779,
-          "sha256": "85d9f519f08bc97abf2f65cda5edcebb9fa2cafb9338e20c651d6a3da435dd02"
+          "size": 2837,
+          "sha256": "136484af2334770ae14e3996209533b1cc1c88b79d1c9d6f687980e10bd1a369"
         }
       ]
     },
