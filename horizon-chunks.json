@@ -2,7 +2,7 @@
   "format": "horizon-file-chunks",
   "version": 1,
   "chunk_size_bytes": 52428800,
-  "source_file_count": 5394,
+  "source_file_count": 5395,
   "files": [
     {
       "path": "audio.js",
@@ -19,12 +19,12 @@
     {
       "path": "build.json",
       "size": 226,
-      "sha256": "71df4a3b9f6868cffa1f6a2bc9099008b39970cc9f3e2b2170b520e1c116aad5",
+      "sha256": "49c01ab486a01ca2bb1b6b8506c4e7c05f6ee831c6422d8c79550efd1b0b7a4b",
       "chunks": [
         {
           "path": "build.json",
           "size": 226,
-          "sha256": "71df4a3b9f6868cffa1f6a2bc9099008b39970cc9f3e2b2170b520e1c116aad5"
+          "sha256": "49c01ab486a01ca2bb1b6b8506c4e7c05f6ee831c6422d8c79550efd1b0b7a4b"
         }
       ]
     },
@@ -64602,13 +64602,13 @@
     },
     {
       "path": "main.js",
-      "size": 24910,
-      "sha256": "260ad0dae65e0d01a6aabfb08c31d41f9fd7df806b33692c3fb7061298485f05",
+      "size": 28398,
+      "sha256": "d9130e32ddd94c3827604cb40fae5e058663d3333a6c75945797ec71a68de1e5",
       "chunks": [
         {
           "path": "main.js",
-          "size": 24910,
-          "sha256": "260ad0dae65e0d01a6aabfb08c31d41f9fd7df806b33692c3fb7061298485f05"
+          "size": 28398,
+          "sha256": "d9130e32ddd94c3827604cb40fae5e058663d3333a6c75945797ec71a68de1e5"
         }
       ]
     },
@@ -64719,14 +64719,26 @@
       ]
     },
     {
+      "path": "single-file.html",
+      "size": 1356,
+      "sha256": "18cf16d8e12d04caa85ce8dac84c94d4dea6907bf94d8839b6b3fbd595195af0",
+      "chunks": [
+        {
+          "path": "single-file.html",
+          "size": 1356,
+          "sha256": "18cf16d8e12d04caa85ce8dac84c94d4dea6907bf94d8839b6b3fbd595195af0"
+        }
+      ]
+    },
+    {
       "path": "sw.js",
-      "size": 3324,
-      "sha256": "cb1b6631b7f3a2c4bf846a16ed5547c466b2482e731347aa64376ad82de1e52d",
+      "size": 3887,
+      "sha256": "d5f0bc9ad699ad57c4dab60a3f891d67d7cd2fc488ca9fb49fe56d2253e7c9d8",
       "chunks": [
         {
           "path": "sw.js",
-          "size": 3324,
-          "sha256": "cb1b6631b7f3a2c4bf846a16ed5547c466b2482e731347aa64376ad82de1e52d"
+          "size": 3887,
+          "sha256": "d5f0bc9ad699ad57c4dab60a3f891d67d7cd2fc488ca9fb49fe56d2253e7c9d8"
         }
       ]
     },
