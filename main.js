@@ -7,17 +7,20 @@ else await import("./audio.js"); // before the game's glue, which keeps the Audi
 
 const ROOT = ".local/horizon-client/26.4.1";
 const status = document.getElementById("status");
+const initialStatusMessage = status.textContent;
 const statusMessage = document.createElement("span");
+statusMessage.textContent = initialStatusMessage;
 const statusProgress = document.createElement("progress");
 statusProgress.className = "status-progress";
 statusProgress.max = 1;
 statusProgress.removeAttribute("value");
 status.replaceChildren(statusMessage, statusProgress);
 
-function setStatus(message, progress = null) {
+function setStatus(message, progress = null, showProgress = true) {
     statusMessage.textContent = message;
     if (progress == null) statusProgress.removeAttribute("value");
     else statusProgress.value = Math.max(0, Math.min(1, progress));
+    statusProgress.hidden = !showProgress || !message;
     status.hidden = !message;
 }
 const ASSET_BASE = globalThis.horizonAssetBase || new URL("./", import.meta.url).href;
@@ -26,12 +29,12 @@ const asset = (path) => new URL(path, ASSET_BASE).href;
 // Whether this browser can draw the game; says why not on the page.
 async function webgpu() {
     if (!navigator.gpu) {
-        setStatus(`Horizon needs WebGPU, which this browser doesn't offer.`);
+        setStatus(`Horizon needs WebGPU, which this browser doesn't offer.`, null, false);
         return false;
     }
     if (!(await navigator.gpu.requestAdapter().catch(() => null))) {
         setStatus("Horizon needs WebGPU, and this browser offers it but found no GPU to use " +
-            `(it may be switched off, or the graphics driver not supported).`);
+            `(it may be switched off, or the graphics driver not supported).`, null, false);
         return false;
     }
     return true;
@@ -87,22 +90,23 @@ async function versioned() {
         manifest: at("fs/manifest.txt") };
 }
 
-async function download(url, label) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+function countDownloadProgress(response, label) {
     const total = Number(response.headers.get("Content-Length")) || 0;
     let received = 0;
-    const counted = response.body.pipeThrough(new TransformStream({
+    return response.body.pipeThrough(new TransformStream({
         transform(chunk, controller) {
-            received += chunk.length;
+            received += chunk.byteLength;
             setStatus(label, total ? received / total : null);
             controller.enqueue(chunk);
         },
-        flush() {
-            setStatus(label, 1);
-        },
+        flush() { setStatus(label, 1); },
     }));
-    return counted;
+}
+
+async function download(url, label) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+    return countDownloadProgress(response, label);
 }
 
 
@@ -529,8 +533,11 @@ async function unpacked() {
         glue,
         helper: await (await get("helper.js")).text(),
         module: async () => loadWasm(asset("pkg/horizon-client_bg.wasm")),
-        boot: async () => new Response((await get("fs/boot.tar.gz")).body
-            .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+        boot: async () => {
+            const response = await get("fs/boot.tar.gz");
+            return new Response(countDownloadProgress(response, "Downloading resources")
+                .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        },
         manifest: async () => (await get("fs/manifest.txt")).text(),
         base: asset("fs/res/"),
     });
@@ -644,5 +651,5 @@ main().catch((e) => {
     const isolation = window.crossOriginIsolated || globalThis.horizonPrivate ? "" :
         "\n\nThe page isn't cross-origin isolated: its server must send " +
         "Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.";
-    setStatus(`Horizon could not start:\n${e}${isolation}`);
+    setStatus(`Horizon could not start:\n${e}${isolation}`, null, false);
 });
