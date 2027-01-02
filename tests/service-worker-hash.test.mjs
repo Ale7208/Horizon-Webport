@@ -11,7 +11,7 @@ function digest(bytes) {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
-function makeHarness(networkResponse, { putError = null } = {}) {
+function makeHarness(networkResponse, { putError = null, failPutBeforeRead = false } = {}) {
     const entries = new Map();
     let putCount = 0;
     const cache = {
@@ -21,6 +21,7 @@ function makeHarness(networkResponse, { putError = null } = {}) {
         },
         async put(request, response) {
             putCount += 1;
+            if (putError && failPutBeforeRead) throw putError;
             const reader = response.body.getReader();
             const chunks = [];
             for (;;) {
@@ -156,6 +157,7 @@ test('serves valid network bytes when Cache.put fails and preserves older cached
     const newUrl = `https://horizon.test/game.js?v=${digest(bytes)}`;
     const harness = makeHarness(() => streamedResponse([bytes.subarray(0, 9), bytes.subarray(9)]), {
         putError: new DOMException('storage quota exceeded', 'QuotaExceededError'),
+        failPutBeforeRead: true,
     });
     harness.entries.set(oldUrl, {
         bytes: Uint8Array.from(oldBytes), status: 200, headers: [['content-type', 'text/javascript']],
@@ -247,6 +249,8 @@ test('the two stream consumers apply backpressure to the slower reader', async (
     const [clientChunk, cacheChunk] = await Promise.all([clientFirst, cacheFirst]);
     assert.deepEqual([...clientChunk.value], [1]);
     assert.deepEqual([...cacheChunk.value], [1]);
+    clientChunk.value[0] = 99;
+    assert.equal(cacheChunk.value[0], 1, 'the caller cannot mutate the cache verification bytes');
     assert.equal(pulls, 1);
 
     const [clientSecond, cacheSecond] = await Promise.all([
