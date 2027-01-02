@@ -16,7 +16,10 @@ statusProgress.max = 1;
 statusProgress.removeAttribute("value");
 status.replaceChildren(statusMessage, statusProgress);
 
+let statusFailed = false;
 function setStatus(message, progress = null, showProgress = true) {
+    if (statusFailed && showProgress) return;
+    if (!showProgress) statusFailed = true;
     statusMessage.textContent = message;
     if (progress == null) statusProgress.removeAttribute("value");
     else statusProgress.value = Math.max(0, Math.min(1, progress));
