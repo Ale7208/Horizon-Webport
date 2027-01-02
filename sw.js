@@ -78,8 +78,13 @@ function teeWithBackpressure(stream) {
                 }
                 return;
             }
-            for (let index = 0; index < 2; index++) {
-                if (active[index]) controllers[index].enqueue(value);
+            if (active[0] && active[1]) {
+                controllers[0].enqueue(value);
+                controllers[1].enqueue(value.slice());
+            } else if (active[0]) {
+                controllers[0].enqueue(value);
+            } else if (active[1]) {
+                controllers[1].enqueue(value);
             }
         } catch (error) {
             ended = true;
