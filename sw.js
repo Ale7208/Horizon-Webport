@@ -26,7 +26,86 @@ function isolated(response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+const SHA256_K = new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]);
+class Sha256 {
+ constructor(){this.state=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);this.buffer=new Uint8Array(64);this.used=0;this.length=0;this.words=new Uint32Array(64);}
+ update(bytes){this.length+=bytes.length;let offset=0;if(this.used){const count=Math.min(64-this.used,bytes.length);this.buffer.set(bytes.subarray(0,count),this.used);this.used+=count;offset+=count;if(this.used===64){this.compress(this.buffer,0);this.used=0;}}while(offset+64<=bytes.length){this.compress(bytes,offset);offset+=64;}if(offset<bytes.length){this.buffer.set(bytes.subarray(offset),0);this.used=bytes.length-offset;}return this;}
+ compress(bytes,offset){const w=this.words;for(let i=0;i<16;i++){const p=offset+i*4;w[i]=((bytes[p]<<24)|(bytes[p+1]<<16)|(bytes[p+2]<<8)|bytes[p+3])>>>0;}for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];const s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3);const s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}let [a,b,c,d,e,f,g,h]=this.state;for(let i=0;i<64;i++){const s1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));const ch=(e&f)^(~e&g);const t1=(h+s1+ch+SHA256_K[i]+w[i])>>>0;const s0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));const maj=(a&b)^(a&c)^(b&c);const t2=(s0+maj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}const s=this.state;s[0]=(s[0]+a)>>>0;s[1]=(s[1]+b)>>>0;s[2]=(s[2]+c)>>>0;s[3]=(s[3]+d)>>>0;s[4]=(s[4]+e)>>>0;s[5]=(s[5]+f)>>>0;s[6]=(s[6]+g)>>>0;s[7]=(s[7]+h)>>>0;}
+ hex(){const bits=this.length*8;this.buffer[this.used++]=0x80;if(this.used>56){this.buffer.fill(0,this.used);this.compress(this.buffer,0);this.used=0;}this.buffer.fill(0,this.used,56);const view=new DataView(this.buffer.buffer);view.setUint32(56,Math.floor(bits/0x100000000),false);view.setUint32(60,bits>>>0,false);this.compress(this.buffer,0);return Array.from(this.state,v=>v.toString(16).padStart(8,"0")).join("");}
+}
+
+// Verify the body as Cache.put consumes it. The temporary entry is promoted
+// only after the final digest matches, so unverified bytes are never served.
+async function verifiedCopy(cache, request, response, expected) {
+    if (!response.body) return null;
+    const temporaryUrl = new URL(request.url);
+    temporaryUrl.searchParams.set("__horizon_verify", crypto.randomUUID());
+    const temporaryRequest = new Request(temporaryUrl.href, { method: "GET" });
+    const hash = new Sha256();
+    let verified = false;
+    const body = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+            hash.update(chunk);
+            controller.enqueue(chunk);
+        },
+        flush() {
+            verified = hash.hex() === expected;
+            if (!verified) throw new Error("Asset failed SHA-256 verification");
+        },
+    }));
+    try {
+        await cache.put(temporaryRequest, new Response(body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+        }));
+        if (!verified) throw new Error("Asset failed SHA-256 verification");
+        const result = await cache.match(temporaryRequest);
+        if (!result) throw new Error("Verified temporary asset was not stored");
+        await cache.put(request, result.clone());
+        const currentUrl = new URL(request.url);
+        for (const old of await cache.keys()) {
+            const oldUrl = new URL(old.url);
+            if (oldUrl.pathname === currentUrl.pathname &&
+                oldUrl.search !== currentUrl.search &&
+                !oldUrl.searchParams.has("__horizon_verify")) {
+                await cache.delete(old);
+            }
+        }
+        return result;
+    } finally {
+        await cache.delete(temporaryRequest);
+    }
+}
+
 async function hashed(event, url) {
+    const cache = await caches.open(CACHE);
+    const expected = url.searchParams.get("v")?.toLowerCase() ?? "";
+    if (!/^[a-f0-9]{64}$/.test(expected)) {
+        return new Response("Invalid asset SHA-256", { status: 502 });
+    }
+
+    const hit = await cache.match(event.request);
+    if (hit) {
+        try {
+            // Re-verify older cached entries without loading their full body.
+            return await verifiedCopy(cache, event.request, hit, expected);
+        } catch {
+            await cache.delete(event.request);
+        }
+    }
+
+    const response = await fetch(event.request);
+    if (!response.ok) return response;
+    try {
+        const verified = await verifiedCopy(cache, event.request, response, expected);
+        return verified ?? new Response("Asset has no response body", { status: 502 });
+    } catch {
+        return new Response("Asset failed SHA-256 verification", { status: 502 });
+    }
+}
+
+async function fresh
     const cache = await caches.open(CACHE);
     const expected = url.searchParams.get("v")?.toLowerCase() ?? "";
     const check = async (response) => {
