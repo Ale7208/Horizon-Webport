@@ -389,7 +389,7 @@ function untar(tar) {
     };
     let long = null; // a GNU long name, for the entry after it
     for (let at = 0; at + 512 <= tar.length && tar[at]; ) {
-        const length = parseInt(field(at + 124, 12).trim() || "0", 8);
+        const length = Number.parseInt(field(at + 124, 12).trim() || "0", 8);
         const kind = String.fromCharCode(tar[at + 156]);
         const data = tar.subarray(at + 512, at + 512 + length);
         if (kind === "L") {
