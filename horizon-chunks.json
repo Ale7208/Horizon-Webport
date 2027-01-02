@@ -64745,12 +64745,12 @@
     {
       "path": "sw.js",
       "size": 9849,
-      "sha256": "c6db667185ce9148875e6f00ba9444d3f8b2362f834dbf5536f7889290d819d6",
+      "sha256": "8f33f8376665ccd8d3baff4f256a453c439c7a7bec2ccaaefc6f9eeab34d0003",
       "chunks": [
         {
           "path": "sw.js",
           "size": 9849,
-          "sha256": "c6db667185ce9148875e6f00ba9444d3f8b2362f834dbf5536f7889290d819d6"
+          "sha256": "8f33f8376665ccd8d3baff4f256a453c439c7a7bec2ccaaefc6f9eeab34d0003"
         }
       ]
     },
