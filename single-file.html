@@ -14,18 +14,16 @@
     padding:20px;color:#ddd;font:16px/1.5 system-ui,sans-serif;text-align:center;
     white-space:pre-line;pointer-events:none}
   #status[hidden]{display:none}
-  #status .status-progress{display:block;width:min(320px,80vw);height:6px;margin:12px auto 0;
-    border:0;border-radius:999px;overflow:hidden;accent-color:#ddd}
+  #status .status-progress{position:relative;display:block;width:min(320px,80vw);height:6px;margin:12px auto 0;
+    border-radius:999px;overflow:hidden;background:#444}
   #status .status-progress[hidden]{display:none}
-  #status .status-progress:indeterminate{appearance:none;background:#444}
-  #status .status-progress:indeterminate::-webkit-progress-bar{background:#444}
-  #status .status-progress:indeterminate::-webkit-progress-value{background:#ddd;animation:status-progress 1.2s ease-in-out infinite alternate}
-  #status .status-progress:indeterminate::-moz-progress-bar{background:#ddd;animation:status-progress 1.2s ease-in-out infinite alternate}
-  @keyframes status-progress{from{transform:translateX(-35%)}to{transform:translateX(190%)}}
+  #status .status-progress>span{display:block;width:0;height:100%;border-radius:999px;background:#ddd}
+  #status .status-progress.is-indeterminate>span{position:absolute;width:35%;animation:status-progress 1.2s ease-in-out infinite alternate}
+  @keyframes status-progress{from{transform:translateX(-100%)}to{transform:translateX(285%)}}
 </style>
 </head>
 <body>
-<div id="status"><span>Starting Horizon…</span><progress class="status-progress"></progress></div>
+<div id="status"><span>Starting Horizon…</span><div class="status-progress is-indeterminate" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
 <script type="module">
 const REPOSITORY_ASSETS = "https://raw.githubusercontent.com/Ale7208/Horizon-Webport/main/";
 const status = document.getElementById("status");
