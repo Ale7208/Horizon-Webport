@@ -428,12 +428,21 @@ async function offline(files) {
     // Before the glue loads: its snippets ask.
     globalThis.horizonPrivate = true;
     const script = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
-    globalThis.horizonHelperGlue = { text: files.glue };
-    globalThis.horizonHelperText = files.helper;
-    globalThis.horizonHelperScript = script(files.helper);
     status.textContent = "Loading the game…";
     const boot = files.boot().then((b) => new Uint8Array(b));
     const manifest = files.manifest ? await files.manifest() : null;
+    const resourceBase = files.base ?? asset("fs/res/");
+    const helperText = manifest
+        ? files.helper.replace(
+            "let glue = null;",
+            "const RESOURCE_MANIFEST = " + JSON.stringify(manifest) + ";\n" +
+            "const RESOURCE_BASE = " + JSON.stringify(resourceBase) + ";\n" +
+            "const RESOURCE_ROOT = " + JSON.stringify(ROOT) + ";\nlet glue = null;"
+        )
+        : files.helper;
+    globalThis.horizonHelperGlue = { text: files.glue };
+    globalThis.horizonHelperText = helperText;
+    globalThis.horizonHelperScript = script(helperText);
     const glue = await import(script(files.glue));
     globalThis.horizon = glue;
     await glue.default({ module_or_path: await files.module() });
@@ -446,7 +455,7 @@ async function offline(files) {
     globalThis.horizonHeld = held;
     return { glue, install: () => {
         const installed = glue.horizon_install_held(ROOT);
-        if (manifest) glue.horizon_install_manifest(ROOT, files.base ?? asset("fs/res/"), manifest);
+        if (manifest) glue.horizon_install_manifest(ROOT, resourceBase, manifest);
         return installed;
     } };
 }
