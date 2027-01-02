@@ -102,7 +102,7 @@ function countDownloadProgress(response, label) {
             setStatus(label, total ? received / total : null);
             controller.enqueue(chunk);
         },
-        flush() { setStatus(label, 1); },
+        flush() { if (total) setStatus(label, 1); },
     }));
 }
 
