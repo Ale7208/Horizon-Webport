@@ -19,12 +19,12 @@
     {
       "path": "build.json",
       "size": 226,
-      "sha256": "82f01de62c8e7854479d0b802b0e0b174150cb961ccfa4b409bb592d2a7a1a1c",
+      "sha256": "ea171a3176e4c95e2d35cfb35c410b8fc9a89c15b370cc6214293f844f18debe",
       "chunks": [
         {
           "path": "build.json",
           "size": 226,
-          "sha256": "82f01de62c8e7854479d0b802b0e0b174150cb961ccfa4b409bb592d2a7a1a1c"
+          "sha256": "ea171a3176e4c95e2d35cfb35c410b8fc9a89c15b370cc6214293f844f18debe"
         }
       ]
     },
@@ -64614,13 +64614,13 @@
     },
     {
       "path": "main.js",
-      "size": 30331,
-      "sha256": "1fa33f58b67b0f61b4df7ceb31d7c3cbd17dac599f22021b7f7da93f7fb9d027",
+      "size": 30338,
+      "sha256": "b75c8e6650d3342f83a1b6eeec174516c22eac533f4a7c0869ef00e9c7234dc5",
       "chunks": [
         {
           "path": "main.js",
-          "size": 30331,
-          "sha256": "1fa33f58b67b0f61b4df7ceb31d7c3cbd17dac599f22021b7f7da93f7fb9d027"
+          "size": 30338,
+          "sha256": "b75c8e6650d3342f83a1b6eeec174516c22eac533f4a7c0869ef00e9c7234dc5"
         }
       ]
     },
