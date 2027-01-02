@@ -37,18 +37,20 @@ function makeHarness(networkResponse) {
         async keys() { return [...entries.keys()].map((url) => new Request(url)); },
     };
     let fetchHandler;
+    let fetchCount = 0;
     const context = {
         self: { addEventListener(type, callback) { if (type === 'fetch') fetchHandler = callback; }, skipWaiting() {}, clients: { claim() {} } },
         location: { origin: 'https://horizon.test' },
         caches: { async open() { return cache; } },
         crypto: webcrypto,
         URL, Request, Response, Headers, TransformStream, ReadableStream,
-        fetch: async () => networkResponse,
+        fetch: async () => { fetchCount += 1; return networkResponse; },
         console,
     };
     vm.runInNewContext(source, context, { filename: 'sw.js' });
     return {
         entries,
+        get fetchCount() { return fetchCount; },
         async dispatch(url) {
             let result;
             const event = {
@@ -93,6 +95,7 @@ test('fails closed for malformed version hashes without fetching', async () => {
     const harness = makeHarness(streamedResponse([Buffer.from('body')]));
     const response = await harness.dispatch('https://horizon.test/game.wasm?v=not-a-sha256');
     assert.equal(response.status, 502);
+    assert.equal(harness.fetchCount, 0, 'malformed hashes must not trigger a network request');
     assert.equal(harness.entries.size, 0);
 });
 
@@ -105,6 +108,7 @@ test('re-verifies cached data incrementally and serves it only after validation'
     const response = await harness.dispatch(`https://horizon.test/game.wasm?v=${digest(bytes)}`);
     assert.equal(response.status, 200);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+    assert.equal(harness.fetchCount, 0, 'a valid cache hit should not fetch from the network');
 });
 
 test('does not use whole-body arrayBuffer or non-streaming SubtleCrypto digest', () => {
