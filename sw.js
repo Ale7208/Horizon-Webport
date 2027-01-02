@@ -34,75 +34,132 @@ class Sha256 {
  hex(){const bits=this.length*8;this.buffer[this.used++]=0x80;if(this.used>56){this.buffer.fill(0,this.used);this.compress(this.buffer,0);this.used=0;}this.buffer.fill(0,this.used,56);const view=new DataView(this.buffer.buffer);view.setUint32(56,Math.floor(bits/0x100000000),false);view.setUint32(60,bits>>>0,false);this.compress(this.buffer,0);return Array.from(this.state,v=>v.toString(16).padStart(8,"0")).join("");}
 }
 
-// Verify the body as Cache.put consumes it. The temporary entry is promoted
-// only after the final digest matches, so unverified bytes are never served.
-async function verifiedCopy(cache, request, response, expected) {
-    if (!response.body) return null;
-    const temporaryUrl = new URL(request.url);
-    temporaryUrl.searchParams.set("__horizon_verify", crypto.randomUUID());
-    const temporaryRequest = new Request(temporaryUrl.href, { method: "GET" });
+// Hash a cached response without cloning or rewriting it. Cache.match() returns
+// a fresh response body, so a verified hit can be matched again for delivery.
+async function matchesDigest(response, expected) {
+    if (!response.body) return false;
+    const reader = response.body.getReader();
     const hash = new Sha256();
-    let verified = false;
-    const body = response.body.pipeThrough(new TransformStream({
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            hash.update(value);
+        }
+        return hash.hex().startsWith(expected);
+    } finally {
+        reader.releaseLock();
+    }
+}
+
+// Verify network bytes while they stream to the caller. The cache receives a
+// second, independently verified branch; Cache.put() commits it only after the
+// stream closes successfully. A cache quota/write failure must not break a
+// valid download, and neither branch buffers the complete asset in JS memory.
+function checkedBody(body, expected) {
+    const hash = new Sha256();
+    return body.pipeThrough(new TransformStream({
         transform(chunk, controller) {
             hash.update(chunk);
             controller.enqueue(chunk);
         },
         flush() {
-            verified = hash.hex() === expected;
-            if (!verified) throw new Error("Asset failed SHA-256 verification");
+            if (!hash.hex().startsWith(expected)) {
+                throw new Error("Asset failed SHA-256 verification");
+            }
         },
     }));
-    try {
-        await cache.put(temporaryRequest, new Response(body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-        }));
-        if (!verified) throw new Error("Asset failed SHA-256 verification");
-        const result = await cache.match(temporaryRequest);
-        if (!result) throw new Error("Verified temporary asset was not stored");
-        await cache.put(request, result.clone());
-        const currentUrl = new URL(request.url);
-        for (const old of await cache.keys()) {
-            const oldUrl = new URL(old.url);
-            if (oldUrl.pathname === currentUrl.pathname &&
-                oldUrl.search !== currentUrl.search &&
-                !oldUrl.searchParams.has("__horizon_verify")) {
-                await cache.delete(old);
-            }
-        }
-        return result;
-    } finally {
-        await cache.delete(temporaryRequest);
-    }
+}
+
+function responseWithBody(response, body) {
+    return new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+    });
 }
 
 async function hashed(event, url) {
-    const cache = await caches.open(CACHE);
     const expected = url.searchParams.get("v")?.toLowerCase() ?? "";
-    if (!/^[a-f0-9]{64}$/.test(expected)) {
-        return new Response("Invalid asset SHA-256", { status: 502 });
+    if (!/^(?:[a-f0-9]{16}|[a-f0-9]{64})$/.test(expected)) {
+        return new Response("Invalid asset version hash", { status: 502 });
     }
 
-    const hit = await cache.match(event.request);
-    if (hit) {
+    let cache = null;
+    try {
+        cache = await caches.open(CACHE);
+    } catch {
+        // Cache storage is optional for delivery; integrity is still enforced
+        // on the response stream below.
+    }
+
+    if (cache) {
+        let hit;
         try {
-            // Re-verify older cached entries without loading their full body.
-            return await verifiedCopy(cache, event.request, hit, expected);
+            hit = await cache.match(event.request);
         } catch {
-            await cache.delete(event.request);
+            // A cache read failure is not evidence that the stored bytes are bad.
+        }
+        if (hit) {
+            let valid = null;
+            try {
+                valid = await matchesDigest(hit, expected);
+            } catch {
+                // Preserve the entry if reading it failed for a non-integrity reason.
+            }
+            if (valid === true) {
+                try {
+                    const freshHit = await cache.match(event.request);
+                    if (freshHit) return freshHit;
+                } catch {
+                    // Fall through to the network without deleting a verified entry.
+                }
+            } else if (valid === false) {
+                try {
+                    await cache.delete(event.request);
+                } catch {
+                    // A failed eviction must not prevent a network recovery attempt.
+                }
+            }
         }
     }
 
     const response = await fetch(event.request);
     if (!response.ok) return response;
-    try {
-        const verified = await verifiedCopy(cache, event.request, response, expected);
-        return verified ?? new Response("Asset has no response body", { status: 502 });
-    } catch {
-        return new Response("Asset failed SHA-256 verification", { status: 502 });
+    if (!response.body) return new Response("Asset has no response body", { status: 502 });
+
+    if (!cache) {
+        return responseWithBody(response, checkedBody(response.body, expected));
     }
+
+    const [clientBody, cacheBody] = response.body.tee();
+    const cacheWrite = cache.put(
+        event.request,
+        responseWithBody(response, checkedBody(cacheBody, expected)),
+    ).then(async () => {
+        const currentUrl = new URL(event.request.url);
+        for (const oldRequest of await cache.keys()) {
+            const oldUrl = new URL(oldRequest.url);
+            if (oldUrl.pathname === currentUrl.pathname &&
+                oldUrl.search !== currentUrl.search &&
+                !oldUrl.searchParams.has("__horizon_verify")) {
+                await cache.delete(oldRequest);
+            }
+        }
+    }).catch(() => {
+        // A quota or cache-write failure must not turn verified network bytes
+        // into a failed download. The caller's independently checked stream
+        // remains usable and no unverified cache entry is committed.
+    });
+
+    const clientStream = checkedBody(clientBody, expected).pipeThrough(new TransformStream({
+        async flush() {
+            // Keep the fetch event's response stream alive until the cache
+            // branch has either committed or safely failed.
+            await cacheWrite;
+        },
+    }));
+    return responseWithBody(response, clientStream);
 }
 
 async function fresh(event) {
