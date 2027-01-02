@@ -63,6 +63,10 @@ function makeHarness(networkResponse, { putError = null } = {}) {
             context.__hashInput = Uint8Array.from(bytes);
             return vm.runInContext('new Sha256().update(__hashInput).hex()', context);
         },
+        split(stream) {
+            context.__splitSource = stream;
+            return vm.runInContext('teeWithBackpressure(__splitSource)', context);
+        },
         async dispatch(url) {
             let result;
             const event = {
@@ -218,4 +222,46 @@ test('chunk manifest sizes and SHA-256 values match the changed shipped assets',
         assert.equal(entry.chunks[0].size, bytes.byteLength, `${path} chunk size`);
         assert.equal(entry.chunks[0].sha256, digest(bytes), `${path} chunk SHA-256`);
     }
+});
+
+
+test('the two stream consumers apply backpressure to the slower reader', async () => {
+    const harness = makeHarness(streamedResponse([Buffer.from('unused')]));
+    let pulls = 0;
+    const source = new ReadableStream({
+        pull(controller) {
+            pulls += 1;
+            if (pulls <= 2) controller.enqueue(Uint8Array.of(pulls));
+            else controller.close();
+        },
+    }, { highWaterMark: 0 });
+    const [client, cache] = harness.split(source);
+    const clientReader = client.getReader();
+    const cacheReader = cache.getReader();
+
+    const clientFirst = clientReader.read();
+    await Promise.resolve();
+    assert.equal(pulls, 0, 'the network must wait until both consumers request a chunk');
+
+    const cacheFirst = cacheReader.read();
+    const [clientChunk, cacheChunk] = await Promise.all([clientFirst, cacheFirst]);
+    assert.deepEqual([...clientChunk.value], [1]);
+    assert.deepEqual([...cacheChunk.value], [1]);
+    assert.equal(pulls, 1);
+
+    const [clientSecond, cacheSecond] = await Promise.all([
+        clientReader.read(),
+        cacheReader.read(),
+    ]);
+    assert.deepEqual([...clientSecond.value], [2]);
+    assert.deepEqual([...cacheSecond.value], [2]);
+    assert.equal(pulls, 2);
+
+    const [clientDone, cacheDone] = await Promise.all([
+        clientReader.read(),
+        cacheReader.read(),
+    ]);
+    assert.equal(clientDone.done, true);
+    assert.equal(cacheDone.done, true);
+    assert.equal(pulls, 3);
 });
