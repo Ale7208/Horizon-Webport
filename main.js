@@ -360,7 +360,10 @@ async function served() {
     // compiles (a first visit waited for one, then the other).
     const tar = download(files.boot, "Downloading resources")
         .then((gz) => new Response(gz.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-    const manifest = fetch(files.manifest).then((r) => r.text());
+    const manifest = fetch(files.manifest).then((r) => {
+        if (!r.ok) throw new Error("Resource manifest download failed: " + r.status + " " + r.statusText);
+        return r.text();
+    });
     // A failure while the module loads leaves these unread: not unhandled.
     tar.catch(() => {});
     manifest.catch(() => {});
@@ -469,17 +472,20 @@ async function unpacked() {
     };
     let glue = await (await get("pkg/horizon-client.js")).text();
     const snippetUrls = new Map();
-    const imports = [...glue.matchAll(/(['"])\.\/snippets\/([^'"]+)\1/g)];
+    // Rewrite only JavaScript module specifiers. Keep the unversioned string
+    // keys used by WebAssembly's imports object exactly as generated.
+    const imports = [...glue.matchAll(/\bfrom\s*(['"])\.\/snippets\/([^'"]+)\1/g)];
     for (const [, quote, relative] of imports) {
         const path = "pkg/snippets/" + relative;
         let moduleUrl = snippetUrls.get(path);
         if (!moduleUrl) {
             const response = await get(path);
-            if (!response.ok) throw new Error("Could not load game snippet " + path + ": " + response.status);
             moduleUrl = URL.createObjectURL(new Blob([await response.text()], { type: "text/javascript" }));
             snippetUrls.set(path, moduleUrl);
         }
-        glue = glue.split(quote + "./snippets/" + relative + quote).join(quote + moduleUrl + quote);
+        const escaped = ("./snippets/" + relative).replace(/[./?]/g, "\\$&");
+        const pattern = new RegExp("(\\bfrom\\s*)(['\"])" + escaped + "\\2", "g");
+        glue = glue.replace(pattern, (_, prefix, delimiter) => prefix + delimiter + moduleUrl + delimiter);
     }
     return offline({
         glue,
