@@ -2,7 +2,7 @@
 
 <img width="1280" height="640" alt="horizon-banner" src="https://github.com/user-attachments/assets/8961078b-d09c-4614-8ded-314393140563" />
 
-> Play Horizon directly in your browser without installing a desktop client.
+> Play Horizon 26.4.1 directly in your browser without installing a desktop client.
 
 ## Play Online
 
