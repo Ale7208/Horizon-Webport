@@ -93,6 +93,7 @@ class Sha256 {
         this.state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
             0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
         this.buffer = new Uint8Array(64);
+        this.words = new Uint32Array(64);
         this.bufferLength = 0;
         this.bytes = 0;
     }
@@ -120,32 +121,40 @@ class Sha256 {
         return this;
     }
     compress(block) {
-        const words = new Uint32Array(64);
+        const words = this.words;
         for (let i = 0; i < 16; i++) {
             const at = i * 4;
             words[i] = ((block[at] << 24) | (block[at + 1] << 16) |
                 (block[at + 2] << 8) | block[at + 3]) >>> 0;
         }
-        const rotate = (value, bits) => (value >>> bits) | (value << (32 - bits));
         for (let i = 16; i < 64; i++) {
             const x = words[i - 15], y = words[i - 2];
-            const s0 = rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3);
-            const s1 = rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10);
+            const s0 = Sha256.rotate(x, 7) ^ Sha256.rotate(x, 18) ^ (x >>> 3);
+            const s1 = Sha256.rotate(y, 17) ^ Sha256.rotate(y, 19) ^ (y >>> 10);
             words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
         }
         let [a, b, c, d, e, f, g, h] = this.state;
         for (let i = 0; i < 64; i++) {
-            const s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
+            const s1 = Sha256.rotate(e, 6) ^ Sha256.rotate(e, 11) ^ Sha256.rotate(e, 25);
             const choose = (e & f) ^ (~e & g);
             const t1 = (h + s1 + choose + Sha256.constants[i] + words[i]) >>> 0;
-            const s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
+            const s0 = Sha256.rotate(a, 2) ^ Sha256.rotate(a, 13) ^ Sha256.rotate(a, 22);
             const majority = (a & b) ^ (a & c) ^ (b & c);
             const t2 = (s0 + majority) >>> 0;
             h = g; g = f; f = e; e = (d + t1) >>> 0;
             d = c; c = b; b = a; a = (t1 + t2) >>> 0;
         }
-        const values = [a, b, c, d, e, f, g, h];
-        for (let i = 0; i < 8; i++) this.state[i] = (this.state[i] + values[i]) >>> 0;
+        this.state[0] = (this.state[0] + a) >>> 0;
+        this.state[1] = (this.state[1] + b) >>> 0;
+        this.state[2] = (this.state[2] + c) >>> 0;
+        this.state[3] = (this.state[3] + d) >>> 0;
+        this.state[4] = (this.state[4] + e) >>> 0;
+        this.state[5] = (this.state[5] + f) >>> 0;
+        this.state[6] = (this.state[6] + g) >>> 0;
+        this.state[7] = (this.state[7] + h) >>> 0;
+    }
+    static rotate(value, bits) {
+        return (value >>> bits) | (value << (32 - bits));
     }
     hex() {
         const bitLength = this.bytes * 8;
