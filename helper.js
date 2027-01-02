@@ -33,6 +33,9 @@ async function begin({ module, name, setup, held: files, index, glue: source, he
     const loaded = await import(url);
     const wasm = await loaded.default({ module_or_path: module });
     loaded.horizon_install_held();
+    if (typeof RESOURCE_MANIFEST !== "undefined" && RESOURCE_MANIFEST) {
+        loaded.horizon_install_manifest(RESOURCE_ROOT, RESOURCE_BASE, RESOURCE_MANIFEST);
+    }
     if (runs) {
         // It may start helpers of its own, from the same texts.
         globalThis.horizonHelperGlue = source;
