@@ -2,7 +2,7 @@
   "format": "horizon-file-chunks",
   "version": 1,
   "chunk_size_bytes": 52428800,
-  "source_file_count": 5395,
+  "source_file_count": 5396,
   "files": [
     {
       "path": "audio.js",
@@ -25,6 +25,18 @@
           "path": "build.json",
           "size": 226,
           "sha256": "49c01ab486a01ca2bb1b6b8506c4e7c05f6ee831c6422d8c79550efd1b0b7a4b"
+        }
+      ]
+    },
+    {
+      "path": "cloudflare/index.html",
+      "size": 1392,
+      "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710",
+      "chunks": [
+        {
+          "path": "cloudflare/index.html",
+          "size": 1392,
+          "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710"
         }
       ]
     },
@@ -64720,13 +64732,13 @@
     },
     {
       "path": "single-file.html",
-      "size": 1356,
-      "sha256": "18cf16d8e12d04caa85ce8dac84c94d4dea6907bf94d8839b6b3fbd595195af0",
+      "size": 1392,
+      "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710",
       "chunks": [
         {
           "path": "single-file.html",
-          "size": 1356,
-          "sha256": "18cf16d8e12d04caa85ce8dac84c94d4dea6907bf94d8839b6b3fbd595195af0"
+          "size": 1392,
+          "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710"
         }
       ]
     },
