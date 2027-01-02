@@ -18,13 +18,13 @@
     },
     {
       "path": "build.json",
-      "size": 226,
-      "sha256": "6666ee602d194e5a75360a5afae3eb69681c3670e5f5ad1e2b28b0e5541cabde",
+      "size": 225,
+      "sha256": "7ccce2aebdcfc9ffc8bef637d3cbfc9f375315b66d2ad2585dff26255a824350",
       "chunks": [
         {
           "path": "build.json",
-          "size": 226,
-          "sha256": "6666ee602d194e5a75360a5afae3eb69681c3670e5f5ad1e2b28b0e5541cabde"
+          "size": 225,
+          "sha256": "7ccce2aebdcfc9ffc8bef637d3cbfc9f375315b66d2ad2585dff26255a824350"
         }
       ]
     },
@@ -66,13 +66,13 @@
     },
     {
       "path": "fs/manifest.txt",
-      "size": 491667,
-      "sha256": "0ba6a47e8627ec65d41bb59f085afd754248c4df4208661f99d8cc1b2cec2d94",
+      "size": 484750,
+      "sha256": "4ec1a967ec0d96990ce36686502c94c50fb81cf753925ccf846ce286e79d86e8",
       "chunks": [
         {
           "path": "fs/manifest.txt",
-          "size": 491667,
-          "sha256": "0ba6a47e8627ec65d41bb59f085afd754248c4df4208661f99d8cc1b2cec2d94"
+          "size": 484750,
+          "sha256": "4ec1a967ec0d96990ce36686502c94c50fb81cf753925ccf846ce286e79d86e8"
         }
       ]
     },
@@ -64626,13 +64626,13 @@
     },
     {
       "path": "pkg/horizon-client.js",
-      "size": 150983,
-      "sha256": "220ba346768f18372e19ee029e7c6dc0496391ecf8f5a34733f65b20791f01a1",
+      "size": 147757,
+      "sha256": "7abaeee8af62eb852ece3b3b919c0819e3e49c37ce27d37cc2fdd5fc9c4de153",
       "chunks": [
         {
           "path": "pkg/horizon-client.js",
-          "size": 150983,
-          "sha256": "220ba346768f18372e19ee029e7c6dc0496391ecf8f5a34733f65b20791f01a1"
+          "size": 147757,
+          "sha256": "7abaeee8af62eb852ece3b3b919c0819e3e49c37ce27d37cc2fdd5fc9c4de153"
         }
       ]
     },
@@ -64756,13 +64756,13 @@
     },
     {
       "path": "worker.js",
-      "size": 741,
-      "sha256": "217d89262abad270c9b7d731da5c10860f990bfa94fffa87a11b7ed0a3cb698c",
+      "size": 728,
+      "sha256": "ca0fc3b4c7aed1b7bde7426c74a9484340de00c85a628aaa42dc442942c3953a",
       "chunks": [
         {
           "path": "worker.js",
-          "size": 741,
-          "sha256": "217d89262abad270c9b7d731da5c10860f990bfa94fffa87a11b7ed0a3cb698c"
+          "size": 728,
+          "sha256": "ca0fc3b4c7aed1b7bde7426c74a9484340de00c85a628aaa42dc442942c3953a"
         }
       ]
     }
