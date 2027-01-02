@@ -94,7 +94,11 @@ async function loadWasm(url) {
     if (!manifestResponse.ok) throw new Error(`Could not load horizon-chunks.json: ${manifestResponse.status}`);
     const manifest = await manifestResponse.json();
     const entry = manifest.files?.find((file) => file.path === "pkg/horizon-client_bg.wasm");
-    if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length <= 1) return url;
+    if (!entry || !Array.isArray(entry.chunks) || entry.chunks.length <= 1) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`WASM download failed: ${response.status} ${response.statusText}`);
+        return new Uint8Array(await response.arrayBuffer());
+    }
 
     const output = new Uint8Array(entry.size);
     let offset = 0;
