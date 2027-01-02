@@ -1,4 +1,4 @@
-# Horizon Webport
+# Horizon Webport (Minecraft 26.4.1)
 
 <img width="1280" height="640" alt="horizon-banner" src="https://github.com/user-attachments/assets/8961078b-d09c-4614-8ded-314393140563" />
 
