@@ -52,6 +52,66 @@ async function matchesDigest(response, expected) {
     }
 }
 
+// Split a response stream with backpressure from both consumers. Unlike
+// ReadableStream.tee(), this does not let a fast cache writer queue an entire
+// large asset in memory while the caller is reading more slowly.
+function teeWithBackpressure(stream) {
+    const reader = stream.getReader();
+    const controllers = [null, null];
+    const active = [true, true];
+    const pending = [false, false];
+    let reading = false;
+    let ended = false;
+
+    async function pump() {
+        if (reading || ended || !active.every((isActive, index) => !isActive || pending[index])) return;
+        reading = true;
+        for (let index = 0; index < 2; index++) {
+            if (active[index]) pending[index] = false;
+        }
+        try {
+            const { done, value } = await reader.read();
+            if (done) {
+                ended = true;
+                for (let index = 0; index < 2; index++) {
+                    if (active[index]) controllers[index].close();
+                }
+                return;
+            }
+            for (let index = 0; index < 2; index++) {
+                if (active[index]) controllers[index].enqueue(value);
+            }
+        } catch (error) {
+            ended = true;
+            for (let index = 0; index < 2; index++) {
+                if (active[index]) controllers[index].error(error);
+            }
+        } finally {
+            reading = false;
+            if (!ended) void pump();
+        }
+    }
+
+    return [0, 1].map((index) => new ReadableStream({
+        start(controller) {
+            controllers[index] = controller;
+        },
+        pull() {
+            pending[index] = true;
+            void pump();
+        },
+        cancel(reason) {
+            active[index] = false;
+            pending[index] = false;
+            if (!active[0] && !active[1]) {
+                ended = true;
+                return reader.cancel(reason);
+            }
+            void pump();
+        },
+    }, { highWaterMark: 0 }));
+}
+
 // Verify network bytes while they stream to the caller. The cache receives a
 // second, independently verified branch; Cache.put() commits it only after the
 // stream closes successfully. A cache quota/write failure must not break a
@@ -132,10 +192,11 @@ async function hashed(event, url) {
         return responseWithBody(response, checkedBody(response.body, expected));
     }
 
-    const [clientBody, cacheBody] = response.body.tee();
+    const [clientBody, cacheBody] = teeWithBackpressure(response.body);
+    const cacheStream = checkedBody(cacheBody, expected);
     const cacheWrite = cache.put(
         event.request,
-        responseWithBody(response, checkedBody(cacheBody, expected)),
+        responseWithBody(response, cacheStream),
     ).then(async () => {
         const currentUrl = new URL(event.request.url);
         for (const oldRequest of await cache.keys()) {
@@ -146,7 +207,12 @@ async function hashed(event, url) {
                 await cache.delete(oldRequest);
             }
         }
-    }).catch(() => {
+    }).catch(async () => {
+        try {
+            await cacheStream.cancel();
+        } catch {
+            // The Cache API may already have consumed or cancelled the stream.
+        }
         // A quota or cache-write failure must not turn verified network bytes
         // into a failed download. The caller's independently checked stream
         // remains usable and no unverified cache entry is committed.
