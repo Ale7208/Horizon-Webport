@@ -19,24 +19,24 @@
     {
       "path": "build.json",
       "size": 226,
-      "sha256": "49c01ab486a01ca2bb1b6b8506c4e7c05f6ee831c6422d8c79550efd1b0b7a4b",
+      "sha256": "7c8e9ad390ebd69f710e07718b8087673e93fecf1ab42299dd7ab19db55cee1b",
       "chunks": [
         {
           "path": "build.json",
           "size": 226,
-          "sha256": "49c01ab486a01ca2bb1b6b8506c4e7c05f6ee831c6422d8c79550efd1b0b7a4b"
+          "sha256": "7c8e9ad390ebd69f710e07718b8087673e93fecf1ab42299dd7ab19db55cee1b"
         }
       ]
     },
     {
       "path": "cloudflare/index.html",
-      "size": 1392,
-      "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710",
+      "size": 1900,
+      "sha256": "7ba5fe743ce35b8a1dc5c88905409403d0e8db18373655680591769e25129849",
       "chunks": [
         {
           "path": "cloudflare/index.html",
-          "size": 1392,
-          "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710"
+          "size": 1900,
+          "sha256": "7ba5fe743ce35b8a1dc5c88905409403d0e8db18373655680591769e25129849"
         }
       ]
     },
@@ -64614,13 +64614,13 @@
     },
     {
       "path": "main.js",
-      "size": 28398,
-      "sha256": "d9130e32ddd94c3827604cb40fae5e058663d3333a6c75945797ec71a68de1e5",
+      "size": 29133,
+      "sha256": "0aebfc2437f94619be8e5f6e337d8128cca3abe68f4de32e5dfaeef962430e1b",
       "chunks": [
         {
           "path": "main.js",
-          "size": 28398,
-          "sha256": "d9130e32ddd94c3827604cb40fae5e058663d3333a6c75945797ec71a68de1e5"
+          "size": 29133,
+          "sha256": "0aebfc2437f94619be8e5f6e337d8128cca3abe68f4de32e5dfaeef962430e1b"
         }
       ]
     },
@@ -64732,13 +64732,13 @@
     },
     {
       "path": "single-file.html",
-      "size": 1392,
-      "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710",
+      "size": 1900,
+      "sha256": "7ba5fe743ce35b8a1dc5c88905409403d0e8db18373655680591769e25129849",
       "chunks": [
         {
           "path": "single-file.html",
-          "size": 1392,
-          "sha256": "01f48861f9afd724b8f493cfb1c4164261f1b1f7bd1b0f443fc9160063585710"
+          "size": 1900,
+          "sha256": "7ba5fe743ce35b8a1dc5c88905409403d0e8db18373655680591769e25129849"
         }
       ]
     },
