@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Horizon</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+  body>canvas{display:block;width:100vw!important;height:100vh!important;outline:none}
+  #status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:20px;color:#ddd;font:16px/1.5 system-ui,sans-serif;text-align:center;
+    white-space:pre-line;pointer-events:none}
+  #status:empty{display:none}
+</style>
+</head>
+<body>
+<div id="status">Starting Horizon…</div>
+<script type="module">
+const REPOSITORY_ASSETS = "https://raw.githubusercontent.com/Ale7208/Horizon-Webport/0a760aa11d05ab904512a4b6eaf542fed705d3f8/";
+const status = document.getElementById("status");
+
+// Only this HTML file is deployed. Assets are fetched from GitHub, and
+// private mode avoids requiring a same-origin service worker or COOP/COEP.
+globalThis.horizonAssetBase = REPOSITORY_ASSETS;
+globalThis.horizonForcePrivate = true;
+
+try {
+  await import(new URL("main.js?single-file=1", REPOSITORY_ASSETS).href);
+} catch (error) {
+  console.error("Horizon single-file launcher failed:", error);
+  status.textContent = "Horizon could not start:\n" + (error?.stack || error);
+}
+</script>
+</body>
+</html>
