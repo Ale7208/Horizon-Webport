@@ -31,12 +31,12 @@
     {
       "path": "cloudflare/index.html",
       "size": 1989,
-      "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a",
+      "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef",
       "chunks": [
         {
           "path": "cloudflare/index.html",
           "size": 1989,
-          "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a"
+          "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef"
         }
       ]
     },
@@ -64733,12 +64733,12 @@
     {
       "path": "single-file.html",
       "size": 1989,
-      "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a",
+      "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef",
       "chunks": [
         {
           "path": "single-file.html",
           "size": 1989,
-          "sha256": "65f205b43d8e96991d6b1e6428c06da8eb896c35f200c65509ba5d36056d398a"
+          "sha256": "1c329f266670c050dff671afb3961cadcabdc15e08a628075b4893e4d97434ef"
         }
       ]
     },
