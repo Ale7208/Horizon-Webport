@@ -142,6 +142,9 @@ async function loadWasm(url) {
 
     let index = 0;
     let received = 0;
+    let reader = null;
+    let partHash = null;
+    let partReceived = 0;
     const wholeHash = new Sha256();
     const stream = new ReadableStream({
         async pull(controller) {
@@ -153,29 +156,50 @@ async function loadWasm(url) {
             }
             const part = entry.chunks[index];
             try {
-                const response = await fetch(`${asset(part.path)}?v=${part.sha256}`, { cache: globalThis.horizonPrivate ? "no-store" : "default" });
-                if (!response.ok) {
-                    throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+                if (!reader) {
+                    const response = await fetch(`${asset(part.path)}?v=${part.sha256}`, { cache: globalThis.horizonPrivate ? "no-store" : "default" });
+                    if (!response.ok) {
+                        throw new Error(`WASM part ${index + 1} failed: ${response.status} ${response.statusText}`);
+                    }
+                    if (!response.body) throw new Error(`WASM part ${index + 1} has no response body`);
+                    reader = response.body.getReader();
+                    partHash = new Sha256();
+                    partReceived = 0;
                 }
-                const bytes = new Uint8Array(await response.arrayBuffer());
-                if (bytes.byteLength !== part.size) {
-                    throw new Error(`WASM part ${index + 1} has an invalid size (${bytes.byteLength}, expected ${part.size})`);
+
+                // Hash and forward network-sized buffers instead of materializing
+                // an entire 50 MiB part before WebAssembly can consume it.
+                const { done, value } = await reader.read();
+                if (done) {
+                    if (partReceived !== part.size) {
+                        throw new Error(`WASM part ${index + 1} has an invalid size (${partReceived}, expected ${part.size})`);
+                    }
+                    if (partHash.hex() !== part.sha256.toLowerCase()) {
+                        throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+                    }
+                    reader = null;
+                    partHash = null;
+                    index += 1;
+                    return;
                 }
-                const digest = new Sha256().update(bytes).hex();
-                if (digest !== part.sha256.toLowerCase()) {
-                    throw new Error(`WASM part ${index + 1} failed SHA-256 verification`);
+
+                partReceived += value.byteLength;
+                received += value.byteLength;
+                if (partReceived > part.size || received > entry.size) {
+                    throw new Error(`WASM part ${index + 1} exceeds its declared size`);
                 }
-                wholeHash.update(bytes);
-                received += bytes.byteLength;
-                index += 1;
-                controller.enqueue(bytes);
+                partHash.update(value);
+                wholeHash.update(value);
+                controller.enqueue(value);
             } catch (error) {
+                await reader?.cancel(error).catch(() => {});
                 controller.error(error);
             }
         },
+        async cancel(reason) {
+            await reader?.cancel(reason);
+        },
     });
-    // The glue consumes this as a streaming WebAssembly response. Only one
-    // verified part is buffered at a time instead of a second full-size WASM.
     return new Response(stream, { headers: { "Content-Type": "application/wasm" } });
 }
 
