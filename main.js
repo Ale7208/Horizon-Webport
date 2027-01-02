@@ -2,7 +2,8 @@
 // files in its virtual filesystem, then starts it and keeps saving the
 // player's files in the browser's storage (OPFS). A service worker (sw.js)
 // keeps the large files for later visits.
-import "./audio.js"; // before the game's glue, which keeps the AudioContext it finds
+if (globalThis.horizonAudioModuleUrl) await import(globalThis.horizonAudioModuleUrl);
+else await import("./audio.js"); // before the game's glue, which keeps the AudioContext it finds
 
 const ROOT = ".local/horizon-client/26.4.1";
 const status = document.getElementById("status");
@@ -69,7 +70,7 @@ async function versioned() {
     // The workers load the same glue as the page (horizon-os's workers.rs).
     const glue = files["pkg/horizon-client.js"];
     globalThis.horizonWorkerScript = glue ? `${asset("worker.js")}?v=${files["worker.js"] ?? ""}&glue=${glue}` : asset("worker.js");
-    return { wasm: at("pkg/horizon-client_bg.wasm"), boot: at("fs/boot.tar.gz"), glue: `./${at("pkg/horizon-client.js")}`,
+    return { wasm: at("pkg/horizon-client_bg.wasm"), boot: at("fs/boot.tar.gz"), glue: at("pkg/horizon-client.js"),
         manifest: at("fs/manifest.txt") };
 }
 
@@ -448,12 +449,24 @@ async function offline(files) {
 // `offline`'s files from the server, to try it without packing: ?private
 async function unpacked() {
     const get = (path) => fetch(asset(path), { cache: "no-store" });
-    const glue = (await (await get("pkg/horizon-client.js")).text())
-        .replace(/(\bfrom\s*)(['"])\.\/snippets\//g, `$1$2${asset("pkg/snippets/")}`);
+    let glue = await (await get("pkg/horizon-client.js")).text();
+    const snippetUrls = new Map();
+    const imports = [...glue.matchAll(/(['"])\.\/snippets\/([^'"]+)\1/g)];
+    for (const [, quote, relative] of imports) {
+        const path = \`pkg/snippets/\${relative}\`;
+        let moduleUrl = snippetUrls.get(path);
+        if (!moduleUrl) {
+            const response = await get(path);
+            if (!response.ok) throw new Error(\`Could not load game snippet \${path}: \${response.status}\`);
+            moduleUrl = URL.createObjectURL(new Blob([await response.text()], { type: "text/javascript" }));
+            snippetUrls.set(path, moduleUrl);
+        }
+        glue = glue.split(\`\${quote}./snippets/\${relative}\${quote}\`).join(\`\${quote}\${moduleUrl}\${quote}\`);
+    }
     return offline({
         glue,
         helper: await (await get("helper.js")).text(),
-        module: async () => loadWasm("pkg/horizon-client_bg.wasm"),
+        module: async () => loadWasm(asset("pkg/horizon-client_bg.wasm")),
         boot: async () => new Response((await get("fs/boot.tar.gz")).body
             .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
     });
